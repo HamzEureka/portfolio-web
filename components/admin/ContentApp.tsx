@@ -87,7 +87,7 @@ export default function ContentApp({ data, title = "المحتوى والأقس�
                 return (
                   <div key={f.name} className="adm-field">
                     <span>{fieldLabel(f.name, colName)}{fieldHint(colName, f.name) && <small className="adm-hint"> {fieldHint(colName, f.name)}</small>}</span>
-                    {up ? <UploadField kind={up} url={(v as string | null) ?? ""} api={api} disabled={disabled} label={up === "video" ? "اختر فيديو" : "اختر صورة"} onUploaded={(url) => { edit(it.id, f.name, url); setStatus({ kind: "ok", msg: "تم الرفع. اضغط «حفظ التغييرات» لتثبيته." }); }} />
+                    {up ? <UploadField allowLink kind={up} url={(v as string | null) ?? ""} api={api} disabled={disabled} label={up === "video" ? "اختر فيديو" : "اختر صورة"} onUploaded={(url) => { edit(it.id, f.name, url); setStatus({ kind: "ok", msg: "تم الرفع. اضغط «حفظ التغييرات» لتثبيته." }); }} />
                       : colName === "works" && f.name === "category" ? (
                         <select value={String(v ?? "")} onChange={(e: ChangeEvent<HTMLSelectElement>) => edit(it.id, f.name, e.target.value)}>
                           {catOptions.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
