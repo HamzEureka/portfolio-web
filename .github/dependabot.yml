@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Lockstep pairs: next needs its matching react; the @types packages follow react.
+      next-react:
+        patterns: ["next", "react", "react-dom", "@types/react", "@types/react-dom"]
+      typescript-tooling:
+        patterns: ["typescript", "tsx", "@types/node"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

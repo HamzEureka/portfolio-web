@@ -1,0 +1,271 @@
+{
+ "about": "Field kinds per collection, derived from portfolio_api/validate.py (_SPEC). Both repositories assert their own definitions equal this file. optional = the key may be absent (and must then be omitted, never sent as null).",
+ "names": [
+  "about.paragraphs",
+  "about.stats",
+  "skills",
+  "works.categories",
+  "works",
+  "process",
+  "testimonials",
+  "contact.links",
+  "brief.projectTypes",
+  "brief.footage",
+  "brief.platforms",
+  "brief.durations",
+  "brief.budgets",
+  "packages"
+ ],
+ "fields": {
+  "about.paragraphs": [
+   {
+    "name": "text",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   }
+  ],
+  "about.stats": [
+   {
+    "name": "n",
+    "kind": "text",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "label",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   }
+  ],
+  "skills": [
+   {
+    "name": "name",
+    "kind": "text",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "percent",
+    "kind": "number",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "badge",
+    "kind": "text",
+    "nullable": true,
+    "optional": true
+   },
+   {
+    "name": "icon",
+    "kind": "text",
+    "nullable": true,
+    "optional": true
+   }
+  ],
+  "works.categories": [
+   {
+    "name": "label",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "cta",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   }
+  ],
+  "works": [
+   {
+    "name": "category",
+    "kind": "text",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "order",
+    "kind": "number",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "title",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "desc",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "tag",
+    "kind": "ltext",
+    "nullable": true,
+    "optional": false
+   },
+   {
+    "name": "video",
+    "kind": "url",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "poster",
+    "kind": "url",
+    "nullable": true,
+    "optional": false
+   }
+  ],
+  "process": [
+   {
+    "name": "title",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "text",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   }
+  ],
+  "testimonials": [
+   {
+    "name": "text",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "name",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "role",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   }
+  ],
+  "contact.links": [
+   {
+    "name": "value",
+    "kind": "text",
+    "nullable": false,
+    "optional": false
+   }
+  ],
+  "brief.projectTypes": [
+   {
+    "name": "value",
+    "kind": "text",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "label",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   }
+  ],
+  "brief.footage": [
+   {
+    "name": "value",
+    "kind": "text",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "label",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   }
+  ],
+  "brief.platforms": [
+   {
+    "name": "value",
+    "kind": "text",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "label",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   }
+  ],
+  "brief.durations": [
+   {
+    "name": "value",
+    "kind": "text",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "label",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   }
+  ],
+  "brief.budgets": [
+   {
+    "name": "value",
+    "kind": "text",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "label",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   }
+  ],
+  "packages": [
+   {
+    "name": "name",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "price",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "features",
+    "kind": "ltext",
+    "nullable": false,
+    "optional": false
+   },
+   {
+    "name": "badge",
+    "kind": "ltext",
+    "nullable": true,
+    "optional": true
+   },
+   {
+    "name": "note",
+    "kind": "ltext",
+    "nullable": true,
+    "optional": true
+   }
+  ]
+ }
+}

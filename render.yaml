@@ -1,0 +1,29 @@
+# Render blueprint for the WEBSITE (the API has its own in the portfolio-api repository).
+# Use it in a SECOND Render account/workspace: one free account gives about 750 instance hours a month, which covers a single always-on service.
+# The free plan sleeps after 15 minutes without traffic: add a cron ping on /ar every 10 minutes (DEPLOY-AR.md).
+# NEXT_PUBLIC_* values are baked in at build time: change one => redeploy.
+services:
+  - type: web
+    name: portfolio-web
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /ar
+    envVars:
+      - key: NODE_VERSION
+        value: "24"            # same major as .nvmrc
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: CONTENT_API_URL
+        sync: false            # https://<your-api>.onrender.com
+      - key: NEXT_PUBLIC_API_BASE
+        sync: false            # the same address
+      - key: NEXT_PUBLIC_ADMIN_API
+        sync: false            # the same address
+      - key: NEXT_PUBLIC_MAX_UPLOAD_MB
+        value: "100"
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false            # https://<this-service>.onrender.com (or your own domain)
+      - key: REVALIDATE_SECRET
+        sync: false            # 16+ random characters, the SAME value as on the API

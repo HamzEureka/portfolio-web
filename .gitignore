@@ -1,0 +1,57 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# next.js
+.next/
+out/
+build/
+dist/
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# runtime data
+data/content.json
+data/content.json.bak
+data/uploads/
+data/reviews.json
+data/messages.json
+data/*.tmp-*
+server/.env
+
+# environment
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# editors
+.idea/
+.vscode/
+
+# caches
+.vercel
+.turbo
+.cache/
+coverage/
+
+# Local media assets (keep files on this machine; do not push to GitHub)
+/public/assets/*
+!/public/assets/README.txt
+
+# local secrets generated for deployment (never commit)
+.secrets.local

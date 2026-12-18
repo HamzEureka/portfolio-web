@@ -1,0 +1,10 @@
+title = "portfolio gitleaks"
+
+[extend]
+useDefault = true
+
+# ONLY synthetic test fixtures are skipped. Anything else that looks like a secret must be removed, rotated, or (for a proven false positive)
+# marked on its own line with a `gitleaks:allow` comment that says why.
+[allowlist]
+description = "synthetic test fixtures"
+paths = ['''^tests/fixtures/''']
