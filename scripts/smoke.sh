@@ -51,5 +51,48 @@ if [ -n "${REVALIDATE_SECRET:-}" ]; then
 else echo "  SKIP  revalidate with the secret (REVALIDATE_SECRET not set)"; fi
 check "/admin is not indexable (noindex)"             'body "$SITE_URL/admin" | grep -qi "noindex"'
 
+# Every image and video referenced by /ar must answer 200. URLs are resolved against SITE_URL.
+resolve_url() {
+  case "$1" in
+    http://*|https://*) printf '%s' "$1" ;;
+    //*) printf 'https:%s' "$1" ;;
+    /*) printf '%s%s' "$SITE_URL" "$1" ;;
+    *) printf '%s/%s' "$SITE_URL" "${1#./}" ;;
+  esac
+}
+media_urls() {
+  printf '%s' "$page" | tr '\n' ' ' \
+    | grep -oE '<(img|video|source)[^>]*>|<link[^>]*as="image"[^>]*>|<meta[^>]*(og:image|twitter:image)[^>]*>' \
+    | grep -oE '(src|poster|href|content)="[^"]+"' \
+    | sed -E 's/^[a-z]+="//; s/"$//; s/&amp;/\&/g' \
+    | grep -E '\.(svg|png|jpe?g|webp|gif|avif|ico|mp4|webm|mov|m4v)(\?|$)' || true
+  printf '%s' "$page" | tr '\n' ' ' | grep -oE 'url\([^)]*\)' \
+    | sed -E 's/^url\(//; s/\)$//; s/&quot;//g; s/&amp;/\&/g' | sed -e 's/"//g' -e "s/'//g" -e 's/\\//g' \
+    | grep -E '^(https?://|//|/)[^ )]+\.(svg|png|jpe?g|webp|gif|avif|ico|mp4|webm|mov|m4v)(\?|$)' || true
+  for css in $(printf '%s' "$page" | tr '\n' ' ' | grep -oE '<link[^>]*rel="stylesheet"[^>]*>' | grep -oE 'href="[^"]+"' | sed -E 's/^href="//; s/"$//; s/&amp;/\&/g'); do
+    case "$css" in http://*|https://*|//*) continue ;; esac
+    for cu in $(body "$(resolve_url "$css")" | grep -oE 'url\([^)]*\)' | sed -E 's/^url\(//; s/\)$//' | sed -e 's/"//g' -e "s/'//g" | grep -E '\.(svg|png|jpe?g|webp|gif|avif|ico|mp4|webm|mov|m4v)(\?|$)' || true); do
+      resolve_url "$cu"; printf '\n'
+    done
+  done
+}
+media_list="$(media_urls | sort -u)"
+media_total=0; media_failed=""
+while IFS= read -r raw; do
+  [ -n "$raw" ] || continue
+  code="$(status "$(resolve_url "$raw")")"
+  media_total=$((media_total + 1))
+  [ "$code" = "200" ] || media_failed="${media_failed}${raw} (${code}), "
+done <<EOF
+$media_list
+EOF
+if [ "$media_total" -gt 0 ] && [ -z "$media_failed" ]; then
+  ok "all images and videos in /ar return 200 ($media_total checked)"
+elif [ "$media_total" -eq 0 ]; then
+  bad "all images and videos in /ar return 200 (no media found)"
+else
+  bad "all images and videos in /ar return 200 (${media_total} checked): ${media_failed%, }"
+fi
+
 echo; echo "passed: $pass  failed: $fail"
 [ "$fail" -eq 0 ]

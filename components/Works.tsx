@@ -1,5 +1,6 @@
 // STATUS: UNVERIFIED (Claude draft; M2/T4; not compiled or rendered on the owner's machine)
 "use client";
+import { WorkVideo } from "./WorkVideo";
 import { useEffect, useReducer, useRef } from "react";
 import type { Category, Work } from "@/lib/content";
 import { cardNum, categoryReducer, coverVisible, initialCategoryState } from "@/lib/works";
@@ -65,9 +66,7 @@ export default function Works({ category, label, cta, liveTag, openLabel, closeL
             </div>
             <div className="stack-card-body">
               <div className="native-video-wrap">
-                <video controls preload={i === 0 ? "metadata" : "none"} poster={w.poster ?? undefined} playsInline>
-                  <source src={w.video} type={w.video.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4"} />
-                </video>
+                <WorkVideo src={w.video} poster={w.poster ?? undefined} preload={i === 0 ? "metadata" : "none"} open={state.open} title={w.title} />
               </div>
               <div className="work-info">
                 <div><h3>{w.title}</h3><p>{w.desc}</p></div>

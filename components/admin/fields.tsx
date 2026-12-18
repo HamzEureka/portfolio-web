@@ -2,6 +2,7 @@
 "use client";
 import { useState, type ChangeEvent } from "react";
 import type { LText } from "@/lib/content";
+import { youtubeId } from "@/lib/youtube";
 import { AdminApiError, type AdminApi } from "@/lib/admin/api";
 import { checkUpload, friendlyError, DEFAULT_MAX_UPLOAD_MB, type UploadKind } from "@/lib/admin/upload";
 
@@ -18,18 +19,26 @@ export function LTextInput({ value, onChange }: { value: LText; onChange: (v: LT
 
 export function Preview({ url, kind }: { url: string; kind: UploadKind }) {
   if (!url) return <div className="adm-empty">لا يوجد ملف</div>;
+  const yt = kind === "video" ? youtubeId(url) : null;
+  if (yt) return <iframe className="adm-prev" title="معاينة YouTube" src={`https://www.youtube-nocookie.com/embed/${yt}`} allowFullScreen />;
   return kind === "video"
     ? <video className="adm-prev" src={url} controls preload="metadata" muted playsInline />
     : <img className="adm-prev" src={url} alt="" />;
 }
 
 /** One button that picks a file, uploads it with a progress bar, and hands back the new URL. */
-export function UploadField({ kind, url, api, disabled, onUploaded, label }: {
-  kind: UploadKind; url: string; api: AdminApi | null; disabled: boolean; label: string; onUploaded: (url: string) => void | Promise<void>;
+export function UploadField({ kind, url, api, disabled, onUploaded, label, allowLink }: {
+  kind: UploadKind; url: string; api: AdminApi | null; disabled: boolean; label: string; allowLink?: boolean; onUploaded: (url: string) => void | Promise<void>;
 }) {
   const [pct, setPct] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const uploading = pct !== null;
+  const [link, setLink] = useState("");
+  async function saveLink() {
+    if (!youtubeId(link)) { setMsg({ ok: false, text: "هذا ليس رابط فيديو YouTube صحيحاً." }); return; }
+    try { await onUploaded(link.trim()); setLink(""); setMsg({ ok: true, text: "أُضيف الرابط. اضغط «حفظ التغييرات» ليظهر في الموقع." }); }
+    catch (err) { setMsg({ ok: false, text: friendlyError(err instanceof AdminApiError ? err.status : null, (err as Error).message) }); }
+  }
   async function pick(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; e.target.value = "";
     if (!f || !api) return;
@@ -47,6 +56,13 @@ export function UploadField({ kind, url, api, disabled, onUploaded, label }: {
   return (
     <div className="adm-upload">
       <Preview url={url} kind={kind} />
+      {allowLink && kind === "video" && (
+        <div>
+          <input type="url" dir="ltr" value={link} disabled={disabled || uploading} placeholder="https://youtu.be/..." aria-label="رابط YouTube" onChange={(e) => setLink(e.target.value)} />
+          <button type="button" className="adm-solid" disabled={disabled || uploading || !link.trim()} onClick={saveLink}>استخدام الرابط</button>
+          <small className="adm-hint">الصق رابط فيديو «غير مدرج» أو عام، أو ارفع ملفاً.</small>
+        </div>
+      )}
       <label className={`adm-solid adm-filebtn${disabled || uploading ? " is-off" : ""}`}>
         {uploading ? "جارٍ الرفع…" : label}
         <input type="file" hidden disabled={disabled || uploading} accept={kind === "video" ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp,image/gif"} onChange={pick} />
