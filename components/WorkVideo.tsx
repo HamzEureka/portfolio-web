@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { youtubeId } from "@/lib/youtube";
+import { parseVideoLink } from "@/lib/video-link";
 
 const PLAY = "work-video-play";
 
 export function WorkVideo({ src, poster, preload, open, title }: { src: string; poster?: string; preload: "metadata" | "none"; open: boolean; title: string }) {
-  const id = youtubeId(src);
+  const v = parseVideoLink(src);
   const [on, setOn] = useState(false);
   const self = useRef(Symbol());
 
@@ -19,7 +19,7 @@ export function WorkVideo({ src, poster, preload, open, title }: { src: string; 
     return () => { window.removeEventListener(PLAY, other); document.removeEventListener("play", native, true); };
   }, [on]);
 
-  if (!id) return (
+  if (!v) return (
     <video controls preload={preload} poster={poster} playsInline>
       <source src={src} type={src.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4"} />
     </video>
@@ -29,16 +29,17 @@ export function WorkVideo({ src, poster, preload, open, title }: { src: string; 
   if (on) return (
     <iframe style={box} title={title} allowFullScreen allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
       referrerPolicy="strict-origin-when-cross-origin"
-      src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`} />
+      src={v.embedAutoplay} />
   );
-  const image = poster || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  const image = poster || v.thumb;
   return (
     <button type="button" aria-label={`▶ ${title}`} onClick={() => {
       document.querySelectorAll("video").forEach((v) => v.pause());
       window.dispatchEvent(new CustomEvent(PLAY, { detail: self.current }));
       setOn(true);
-    }} style={{ ...box, position: "relative", padding: 0, cursor: "pointer", background: `#000 center / contain no-repeat url(${JSON.stringify(image)})` }}>
+    }} style={{ ...box, position: "relative", padding: 0, cursor: "pointer", background: image ? `#000 center / contain no-repeat url(${JSON.stringify(image)})` : "#000" }}>
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, margin: "auto", width: 64, height: 64, borderRadius: "50%", background: "rgba(0,0,0,.65)", color: "#fff", fontSize: 24, lineHeight: "64px" }}>▶</span>
+      {!image && <span aria-hidden="true" style={{ position: "absolute", insetInline: 0, bottom: 12, color: "#fff", opacity: 0.8, fontSize: 13 }}>{v.label}</span>}
     </button>
   );
 }

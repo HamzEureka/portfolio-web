@@ -2,7 +2,7 @@
 "use client";
 import { useState, type ChangeEvent } from "react";
 import type { LText } from "@/lib/content";
-import { youtubeId } from "@/lib/youtube";
+import { parseVideoLink } from "@/lib/video-link";
 import { AdminApiError, type AdminApi } from "@/lib/admin/api";
 import { checkUpload, friendlyError, DEFAULT_MAX_UPLOAD_MB, type UploadKind } from "@/lib/admin/upload";
 
@@ -19,8 +19,8 @@ export function LTextInput({ value, onChange }: { value: LText; onChange: (v: LT
 
 export function Preview({ url, kind }: { url: string; kind: UploadKind }) {
   if (!url) return <div className="adm-empty">لا يوجد ملف</div>;
-  const yt = kind === "video" ? youtubeId(url) : null;
-  if (yt) return <iframe className="adm-prev" title="معاينة YouTube" src={`https://www.youtube-nocookie.com/embed/${yt}`} allowFullScreen />;
+  const link = kind === "video" ? parseVideoLink(url) : null;
+  if (link) return <iframe className="adm-prev" title={`معاينة ${link.label}`} src={link.embed} allowFullScreen />;
   return kind === "video"
     ? <video className="adm-prev" src={url} controls preload="metadata" muted playsInline />
     : <img className="adm-prev" src={url} alt="" />;
@@ -35,7 +35,7 @@ export function UploadField({ kind, url, api, disabled, onUploaded, label, allow
   const uploading = pct !== null;
   const [link, setLink] = useState("");
   async function saveLink() {
-    if (!youtubeId(link)) { setMsg({ ok: false, text: "هذا ليس رابط فيديو YouTube صحيحاً." }); return; }
+    if (!parseVideoLink(link)) { setMsg({ ok: false, text: "هذا ليس رابط فيديو صحيحاً من YouTube أو Vimeo أو Google Drive. تأكد أنه رابط ملف فيديو وليس مجلداً." }); return; }
     try { await onUploaded(link.trim()); setLink(""); setMsg({ ok: true, text: "أُضيف الرابط. اضغط «حفظ التغييرات» ليظهر في الموقع." }); }
     catch (err) { setMsg({ ok: false, text: friendlyError(err instanceof AdminApiError ? err.status : null, (err as Error).message) }); }
   }
@@ -58,9 +58,9 @@ export function UploadField({ kind, url, api, disabled, onUploaded, label, allow
       <Preview url={url} kind={kind} />
       {allowLink && kind === "video" && (
         <div>
-          <input type="url" dir="ltr" value={link} disabled={disabled || uploading} placeholder="https://youtu.be/..." aria-label="رابط YouTube" onChange={(e) => setLink(e.target.value)} />
+          <input type="url" dir="ltr" value={link} disabled={disabled || uploading} placeholder="https://youtu.be/… أو vimeo.com/… أو drive.google.com/file/d/…" aria-label="رابط الفيديو" onChange={(e) => setLink(e.target.value)} />
           <button type="button" className="adm-solid" disabled={disabled || uploading || !link.trim()} onClick={saveLink}>استخدام الرابط</button>
-          <small className="adm-hint">الصق رابط فيديو «غير مدرج» أو عام، أو ارفع ملفاً.</small>
+          <small className="adm-hint">الصق رابط YouTube أو Vimeo أو Google Drive، أو ارفع ملفاً. في Drive اجعل الملف «أي شخص لديه الرابط»، وفي YouTube/Vimeo اختر «غير مدرج» أو عام.</small>
         </div>
       )}
       <label className={`adm-solid adm-filebtn${disabled || uploading ? " is-off" : ""}`}>
