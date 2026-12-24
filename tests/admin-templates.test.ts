@@ -47,7 +47,8 @@ test("toWire leaves empty OPTIONAL fields out (the API refuses null there) and t
   const kept = { ...pkg, badge: { ar: "الأكثر طلباً" }, note: { ar: "", en: "per video" } };
   assert.deepEqual(toWire("packages", kept), kept);
   assert.deepEqual(toWire("skills", { id: "k", name: "x", percent: 5, badge: "", icon: "ae" }), { id: "k", name: "x", percent: 5, icon: "ae" });
-  const w = templateItem("works", "w1"); assert.deepEqual(toWire("works", w), w, "tag and poster accept null, so they stay");
+  const w = templateItem("works", "w1");
+  assert.deepEqual(toWire("works", w), Object.fromEntries(Object.entries(w).filter(([k]) => k !== "video2" && k !== "video3")), "tag and poster accept null, so they stay; the empty OPTIONAL extra links (video2, video3) are left out");
   assert.deepEqual(toWire("unknown", pkg), pkg); assert.equal(pkg.badge && (pkg.badge as { ar: string }).ar, "", "the input is not mutated");
 });
 

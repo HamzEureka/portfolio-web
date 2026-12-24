@@ -26,6 +26,8 @@ export interface AdminApi {
   uploadWithProgress?(file: Blob, filename: string, onProgress: (fraction: number) => void): Promise<{ url: string }>;
   /** Resolves when the token is accepted by the server (GET /auth/check). */
   checkAuth?(): Promise<void>;
+  /** Deletes an uploaded image/video from storage for good. The server refuses (409) while the saved site still uses it. */
+  deleteStoredFile?(url: string): Promise<{ deleted: boolean }>;
 }
 export class AdminApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 
@@ -55,6 +57,7 @@ export class HttpAdminApi implements AdminApi {
   async deleteReview(id: string) { await this.call("DELETE", `/reviews/${enc(id)}`); }
   async deleteMessage(id: string) { await this.call("DELETE", `/messages/${enc(id)}`); }
   async checkAuth() { await this.call("GET", "/auth/check"); }
+  async deleteStoredFile(url: string) { const j = (await (await this.call("POST", "/media/delete-file", { url })).json()) as { deleted?: unknown }; return { deleted: j.deleted === true }; }
   /** Cloud storage when the server has it (browser uploads straight to Cloudinary with a server-signed ticket), else the server's own disk. */
   async uploadWithProgress(file: Blob, filename: string, onProgress: (fraction: number) => void): Promise<{ url: string }> {
     let ticket: { url: string; fields: Record<string, string | number> } | null = null;

@@ -6,7 +6,7 @@ export type FieldKind = "ltext" | "text" | "url" | "number" | "email" | "whatsap
 export interface Field { name: string; kind: FieldKind; nullable: boolean; optional?: boolean }
 export type Item = { id: string } & Record<string, unknown>;
 
-const URL_FIELDS = new Set(["video", "poster", "url"]);
+const URL_FIELDS = new Set(["video", "video2", "video3", "poster", "url"]);
 const isL = (v: unknown) => !!v && typeof v === "object" && typeof (v as { ar?: unknown }).ar === "string";
 
 export function inferFields(items: Item[]): Field[] {
@@ -56,7 +56,7 @@ export const COLLECTION_TEMPLATES: Record<string, Field[]> = {
   "about.stats": [T("n", "text"), T("label", "ltext")],
   skills: [T("name", "text"), T("percent", "number"), T("badge", "text", true, true), T("icon", "text", true, true)],
   "works.categories": [T("label", "ltext"), T("cta", "ltext")],
-  works: [T("category", "text"), T("order", "number"), T("title", "ltext"), T("desc", "ltext"), T("tag", "ltext", true), T("video", "url"), T("poster", "url", true)],
+  works: [T("category", "text"), T("order", "number"), T("title", "ltext"), T("desc", "ltext"), T("tag", "ltext", true), T("video", "url"), T("poster", "url", true), T("video2", "url", true, true), T("video3", "url", true, true)],
   process: [T("title", "ltext"), T("text", "ltext")],
   testimonials: [T("text", "ltext"), T("name", "ltext"), T("role", "ltext")],
   "contact.links": [T("value", "text")],

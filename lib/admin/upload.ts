@@ -22,7 +22,7 @@ export function checkUpload(file: { name: string; size: number }, kind: UploadKi
 /** Which collection fields get an "upload" button instead of a URL box. */
 export function uploadKindForField(collection: string, field: string): UploadKind | null {
   if (collection !== "works") return null;
-  return field === "video" ? "video" : field === "poster" ? "image" : null;
+  return field === "video" || field === "video2" || field === "video3" ? "video" : field === "poster" ? "image" : null;
 }
 
 /** Fields the owner never needs to see. */
@@ -37,7 +37,7 @@ const COLLECTION_AR: Record<string, string> = {
 export const collectionLabel = (n: string) => COLLECTION_AR[n] ?? n;
 
 const FIELD_AR: Record<string, string> = {
-  title: "العنوان", desc: "الوصف", tag: "الوسم", video: "الفيديو", poster: "صورة الغلاف", category: "القسم", text: "النص", name: "الاسم", role: "الصفة",
+  title: "العنوان", desc: "الوصف", tag: "الوسم", video: "الفيديو", video2: "رابط إضافي للفيديو: السيرفر الثاني (اختياري)", video3: "رابط إضافي للفيديو: السيرفر الثالث (اختياري)", poster: "صورة الغلاف", category: "القسم", text: "النص", name: "الاسم", role: "الصفة",
   label: "العنوان", cta: "نص الزر", n: "الرقم", percent: "النسبة %", badge: "الرمز", value: "القيمة",
   price: "السعر", features: "الميزات (سطر لكل ميزة)",
 };
@@ -89,6 +89,14 @@ export function friendlyError(status: number | null, raw: string): string {
   if (status === 429) return "محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.";
   if (status >= 500) return "حدث خطأ في السيرفر. أعد المحاولة بعد قليل.";
   return `تعذّر الحفظ (${status}).`;
+}
+
+/** Messages for "delete the old file from storage". 409 = the saved site still points to it. */
+export function friendlyDeleteError(status: number | null, raw: string): string {
+  if (status === 409) return "الملف ما زال مستخدماً في الموقع. اضغط «حفظ التغييرات» أولاً حتى يُزال منه، ثم احذفه.";
+  if (status === 422) return "هذا الملف ليس من الملفات التي رفعها الموقع، فلا يمكن حذفه من هنا.";
+  if (status === 502) return "تعذّر الوصول إلى التخزين الآن. أعد المحاولة بعد قليل.";
+  return friendlyError(status, raw);
 }
 
 // ---------- media slots the site knows about (so a deleted one can be added back) ----------

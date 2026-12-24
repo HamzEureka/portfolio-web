@@ -16,6 +16,8 @@ export interface Work {
   id: string; category: string; order: number;
   title: LText; desc: LText; tag: LText | null;
   video: string; poster: string | null;
+  /** Optional extra links of the same video; the site shows a server picker when there is more than one. */
+  video2?: string; video3?: string;
 }
 export interface Step { id: string; title: LText; text: LText }
 export interface Testimonial { id: string; text: LText; name: LText; role: LText }

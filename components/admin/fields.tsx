@@ -2,9 +2,9 @@
 "use client";
 import { useState, type ChangeEvent } from "react";
 import type { LText } from "@/lib/content";
-import { parseVideoLink } from "@/lib/video-link";
+import { PROVIDERS, isUploadedFile, parseVideoLink, type VideoLink } from "@/lib/video-link";
 import { AdminApiError, type AdminApi } from "@/lib/admin/api";
-import { checkUpload, friendlyError, DEFAULT_MAX_UPLOAD_MB, type UploadKind } from "@/lib/admin/upload";
+import { checkUpload, friendlyDeleteError, friendlyError, DEFAULT_MAX_UPLOAD_MB, type UploadKind } from "@/lib/admin/upload";
 
 export const MAX_MB = Number(process.env.NEXT_PUBLIC_MAX_UPLOAD_MB) || DEFAULT_MAX_UPLOAD_MB;
 
@@ -34,10 +34,36 @@ export function UploadField({ kind, url, api, disabled, onUploaded, label, allow
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const uploading = pct !== null;
   const [link, setLink] = useState("");
+  const [provider, setProvider] = useState<VideoLink["kind"]>("youtube");
+  const [stale, setStale] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const prov = PROVIDERS.find((p) => p.kind === provider) ?? PROVIDERS[0];
+  /** Applies a new value; if it replaces a file we uploaded, remember the old file so it can be deleted from storage. */
+  async function apply(next: string) {
+    const old = url;
+    await onUploaded(next);
+    if (old && old !== next && isUploadedFile(old)) setStale(old);
+  }
+  function typed(value: string) {
+    setLink(value);
+    const found = parseVideoLink(value);
+    if (found) setProvider(found.kind);
+  }
   async function saveLink() {
-    if (!parseVideoLink(link)) { setMsg({ ok: false, text: "هذا ليس رابط فيديو صحيحاً من YouTube أو Vimeo أو Google Drive. تأكد أنه رابط ملف فيديو وليس مجلداً." }); return; }
-    try { await onUploaded(link.trim()); setLink(""); setMsg({ ok: true, text: "أُضيف الرابط. اضغط «حفظ التغييرات» ليظهر في الموقع." }); }
+    if (!parseVideoLink(link)) { setMsg({ ok: false, text: `هذا ليس رابط ${prov.label} صحيحاً. ${prov.hint}` }); return; }
+    try { await apply(link.trim()); setLink(""); setMsg({ ok: true, text: "أُضيف الرابط. اضغط «حفظ التغييرات» ليظهر في الموقع." }); }
     catch (err) { setMsg({ ok: false, text: friendlyError(err instanceof AdminApiError ? err.status : null, (err as Error).message) }); }
+  }
+  async function removeStale() {
+    if (!stale || !api?.deleteStoredFile) return;
+    if (!window.confirm("سيُحذف الملف السابق من التخزين نهائياً ولا يمكن استرجاعه. متابعة؟")) return;
+    setBusy(true);
+    try {
+      const r = await api.deleteStoredFile(stale);
+      setStale(null);
+      setMsg({ ok: true, text: r.deleted ? "حُذف الملف من التخزين." : "الملف لم يعد موجوداً في التخزين." });
+    } catch (err) { setMsg({ ok: false, text: friendlyDeleteError(err instanceof AdminApiError ? err.status : null, (err as Error).message) }); }
+    finally { setBusy(false); }
   }
   async function pick(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; e.target.value = "";
@@ -47,7 +73,7 @@ export function UploadField({ kind, url, api, disabled, onUploaded, label, allow
     setMsg(null); setPct(0);
     try {
       const r = api.uploadWithProgress ? await api.uploadWithProgress(f, f.name, setPct) : await api.uploadMedia(f, f.name);
-      await onUploaded(r.url);
+      await apply(r.url);
       setMsg({ ok: true, text: "تم الرفع." });
     } catch (err) { setMsg({ ok: false, text: friendlyError(err instanceof AdminApiError ? err.status : null, (err as Error).message) }); }
     finally { setPct(null); }
@@ -58,15 +84,26 @@ export function UploadField({ kind, url, api, disabled, onUploaded, label, allow
       <Preview url={url} kind={kind} />
       {allowLink && kind === "video" && (
         <div>
-          <input type="url" dir="ltr" value={link} disabled={disabled || uploading} placeholder="https://youtu.be/… أو vimeo.com/… أو drive.google.com/file/d/…" aria-label="رابط الفيديو" onChange={(e) => setLink(e.target.value)} />
+          <div role="group" aria-label="مصدر الفيديو" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+            {PROVIDERS.map((p) => (
+              <button key={p.kind} type="button" className="adm-solid" aria-pressed={p.kind === provider} disabled={disabled || uploading} onClick={() => setProvider(p.kind)} style={{ opacity: p.kind === provider ? 1 : 0.55 }}>{p.label}</button>
+            ))}
+          </div>
+          <input type="url" dir="ltr" value={link} disabled={disabled || uploading} placeholder={prov.placeholder} aria-label={`رابط ${prov.label}`} onChange={(e) => typed(e.target.value)} />
           <button type="button" className="adm-solid" disabled={disabled || uploading || !link.trim()} onClick={saveLink}>استخدام الرابط</button>
-          <small className="adm-hint">الصق رابط YouTube أو Vimeo أو Google Drive، أو ارفع ملفاً. في Drive اجعل الملف «أي شخص لديه الرابط»، وفي YouTube/Vimeo اختر «غير مدرج» أو عام.</small>
+          <small className="adm-hint">{prov.hint} أو ارفع ملفاً بالزر أدناه.</small>
         </div>
       )}
       <label className={`adm-solid adm-filebtn${disabled || uploading ? " is-off" : ""}`}>
         {uploading ? "جارٍ الرفع…" : label}
         <input type="file" hidden disabled={disabled || uploading} accept={kind === "video" ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp,image/gif"} onChange={pick} />
       </label>
+      {stale && api?.deleteStoredFile && (
+        <div>
+          <small className="adm-hint">الملف السابق ما زال في التخزين ويستهلك مساحة.</small>
+          <button type="button" className="adm-solid" disabled={disabled || busy || uploading} onClick={removeStale}>{busy ? "جارٍ الحذف…" : "حذفه من التخزين نهائياً"}</button>
+        </div>
+      )}
       {uploading && <div className="adm-progress" role="progressbar" aria-valuenow={pc} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pc}%` }} /><span>{pc}%</span></div>}
       {uploading && <small className="adm-hint">لا تغلق الصفحة حتى ينتهي الرفع.</small>}
       {msg && <small className={msg.ok ? "adm-ok" : "adm-err"} role="status">{msg.text}</small>}

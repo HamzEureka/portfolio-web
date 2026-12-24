@@ -8,7 +8,7 @@ import { mountBrowserWorksController } from "@/lib/works-ui/dom";
 import type { WorksController } from "@/lib/works-ui/controller";
 import { emitWorksClose } from "@/lib/works-ui/events";
 
-export interface WorkView extends Pick<Work, "id" | "category" | "video" | "poster"> { title: string; desc: string; tag: string }
+export interface WorkView extends Pick<Work, "id" | "category" | "video" | "poster"> { title: string; desc: string; tag: string; sources?: string[] }
 
 /**
  * One category of the works section (v7, T4).
@@ -66,7 +66,7 @@ export default function Works({ category, label, cta, liveTag, openLabel, closeL
             </div>
             <div className="stack-card-body">
               <div className="native-video-wrap">
-                <WorkVideo src={w.video} poster={w.poster ?? undefined} preload={i === 0 ? "metadata" : "none"} open={state.open} title={w.title} />
+                <WorkVideo src={w.video} sources={w.sources} poster={w.poster ?? undefined} preload={i === 0 ? "metadata" : "none"} open={state.open} title={w.title} />
               </div>
               <div className="work-info">
                 <div><h3>{w.title}</h3><p>{w.desc}</p></div>

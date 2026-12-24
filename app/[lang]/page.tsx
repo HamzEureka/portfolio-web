@@ -1,4 +1,5 @@
 import { Fragment, type CSSProperties } from "react";
+import { workSources } from "@/lib/video-link";
 import { notFound } from "next/navigation";
 import { LANGS, getStore, tr, type Lang } from "@/lib/content";
 import { contactHref } from "@/lib/contact-links";
@@ -160,7 +161,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
             <Works key={c.id} category={c} label={tr(c.label, lang)} cta={tr(c.cta, lang)} liveTag={t("works.liveTag")}
               openLabel={t("works.open")} closeLabel={t("works.close")}
               works={items.map((w) => ({
-                id: w.id, category: w.category, video: w.video, poster: w.poster,
+                id: w.id, category: w.category, video: w.video, sources: workSources(w), poster: w.poster,
                 title: tr(w.title, lang), desc: tr(w.desc, lang), tag: tr(w.tag ?? texts["works.tag.default"], lang),
               }))} />
           ))}

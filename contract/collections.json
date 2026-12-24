@@ -121,6 +121,18 @@
     "kind": "url",
     "nullable": true,
     "optional": false
+   },
+   {
+    "name": "video2",
+    "kind": "url",
+    "nullable": true,
+    "optional": true
+   },
+   {
+    "name": "video3",
+    "kind": "url",
+    "nullable": true,
+    "optional": true
    }
   ],
   "process": [

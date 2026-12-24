@@ -67,3 +67,34 @@ export function parseVideoLink(link: string): VideoLink | null {
   }
   return null;
 }
+
+/** The links of one work in order: the main video, then the extra ones. Blanks and repeats are dropped. */
+export function workSources(w: { video: string; video2?: string | null; video3?: string | null }): string[] {
+  const out: string[] = [];
+  for (const s of [w.video, w.video2, w.video3]) {
+    const t = typeof s === "string" ? s.trim() : "";
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
+const fileType = (url: string): string => url.split(/[?#]/)[0].match(/\.(mp4|webm)$/i)?.[1].toUpperCase() ?? "Video";
+
+/** Names for the server picker: YouTube, Vimeo, Google Drive or the file type (MP4). Two of one kind are numbered. */
+export function serverLabels(sources: string[]): string[] {
+  const base = sources.map((s) => parseVideoLink(s)?.label ?? fileType(s));
+  return base.map((n, i) => (base.filter((x) => x === n).length > 1 ? `${n} ${base.slice(0, i + 1).filter((x) => x === n).length}` : n));
+}
+
+/** True for a file this site uploaded (Cloudinary, or the server's own disk): the admin may offer to delete it from storage. */
+export function isUploadedFile(url: string): boolean {
+  const u = typeof url === "string" ? url.trim() : "";
+  return !parseVideoLink(u) && (/^https:\/\/res\.cloudinary\.com\/[^/]+\/(?:image|video)\/upload\//.test(u) || /^(?:https?:\/\/[^/]+)?\/uploads\/[a-z0-9-]+\.(?:jpg|jpeg|png|webp|gif|mp4|webm)$/.test(u));
+}
+
+/** What the admin sees above the link box. */
+export const PROVIDERS: ReadonlyArray<{ kind: VideoLink["kind"]; label: string; placeholder: string; hint: string }> = [
+  { kind: "youtube", label: "YouTube", placeholder: "https://youtu.be/…", hint: "الصق رابط الفيديو. الأفضل «غير مدرج» (Unlisted) أو عام." },
+  { kind: "vimeo", label: "Vimeo", placeholder: "https://vimeo.com/…", hint: "الصق الرابط كاملاً. إن كان الفيديو غير مدرج فاحتفظ بالرمز الأخير في آخر الرابط." },
+  { kind: "drive", label: "Google Drive", placeholder: "https://drive.google.com/file/d/…", hint: "رابط ملف فيديو وليس مجلداً، واجعل المشاركة «أي شخص لديه الرابط»." },
+];
