@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { workSources, serverLabels, isUploadedFile, PROVIDERS, parseVideoLink } from "../lib/video-link";
+import { workSources, serverLabels, isUploadedFile, parseVideoLink, pickerSources, cloudinaryPoster, closesPlayer } from "../lib/video-link";
+import { PROVIDERS } from "../lib/admin/video-providers";
 import { friendlyDeleteError, uploadKindForField } from "../lib/admin/upload";
 import { AdminApiError, HttpAdminApi } from "../lib/admin/api";
 import { templateFields, toWire, validateItem, blankItem, type Item } from "../lib/admin/schema";
@@ -71,4 +72,31 @@ test("HttpAdminApi.deleteStoredFile posts the url and reports whether the file e
   assert.deepEqual(seen[0], ["POST", "https://srv.test/api/media/delete-file", "Bearer tok", JSON.stringify({ url: FILE })]);
   const busy = async () => ({ ok: false, status: 409, text: async () => "still used", json: async () => ({}) });
   await assert.rejects(() => new HttpAdminApi("https://srv.test", () => "t", busy as any).deleteStoredFile(FILE), (e: any) => e instanceof AdminApiError && e.status === 409);
+});
+
+test("Drive links carry a direct file URL and the Drive page; other providers do not", () => {
+  const d = parseVideoLink(DR);
+  assert.equal(d?.direct, "https://drive.usercontent.google.com/download?id=1AbCdEfGhIjKlMnOpQrStUvWxYz012345&export=download&confirm=t");
+  assert.equal(d?.page, DR);
+  assert.equal(parseVideoLink(YT)?.direct, undefined);
+  assert.equal(parseVideoLink(VM)?.direct, undefined);
+});
+
+test("pickerSources: nothing extra is sent to the browser for a single link", () => {
+  assert.equal(pickerSources({ video: YT }), undefined);
+  assert.equal(pickerSources({ video: YT, video2: YT }), undefined);
+  assert.deepEqual(pickerSources({ video: YT, video2: VM }), [YT, VM]);
+});
+
+test("cloudinaryPoster: a still frame for our own uploads only", () => {
+  assert.equal(cloudinaryPoster(FILE), "https://res.cloudinary.com/cld/video/upload/so_0,w_640,c_limit,q_auto/v1/portfolio/abcDEF123_-xyz.jpg");
+  for (const no of [YT, DR, "/assets/a.mp4", "https://x.com/a.mp4", "https://res.cloudinary.com/cld/image/upload/v1/portfolio/a.webp", "https://res.cloudinary.com/cld/video/upload/f_auto/v1/portfolio/a.mp4"]) assert.equal(cloudinaryPoster(no), null, no);
+});
+
+test("closesPlayer: the muted auto-play started by scrolling leaves the open player alone", () => {
+  const own = { muted: false };
+  assert.equal(closesPlayer(own, own), false);
+  assert.equal(closesPlayer({ muted: true }, own), false);
+  assert.equal(closesPlayer({ muted: false }, own), true);
+  assert.equal(closesPlayer({ muted: false }, null), true);
 });

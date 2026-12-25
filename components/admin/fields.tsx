@@ -2,7 +2,8 @@
 "use client";
 import { useState, type ChangeEvent } from "react";
 import type { LText } from "@/lib/content";
-import { PROVIDERS, isUploadedFile, parseVideoLink, type VideoLink } from "@/lib/video-link";
+import { isUploadedFile, parseVideoLink, type VideoLink } from "@/lib/video-link";
+import { PROVIDERS } from "@/lib/admin/video-providers";
 import { AdminApiError, type AdminApi } from "@/lib/admin/api";
 import { checkUpload, friendlyDeleteError, friendlyError, DEFAULT_MAX_UPLOAD_MB, type UploadKind } from "@/lib/admin/upload";
 
@@ -20,7 +21,7 @@ export function LTextInput({ value, onChange }: { value: LText; onChange: (v: LT
 export function Preview({ url, kind }: { url: string; kind: UploadKind }) {
   if (!url) return <div className="adm-empty">لا يوجد ملف</div>;
   const link = kind === "video" ? parseVideoLink(url) : null;
-  if (link) return <iframe className="adm-prev" title={`معاينة ${link.label}`} src={link.embed} allowFullScreen />;
+  if (link) return <iframe className="adm-prev" title={`معاينة ${link.label}`} src={link.embed} loading="lazy" allowFullScreen />;
   return kind === "video"
     ? <video className="adm-prev" src={url} controls preload="metadata" muted playsInline />
     : <img className="adm-prev" src={url} alt="" />;
@@ -35,14 +36,14 @@ export function UploadField({ kind, url, api, disabled, onUploaded, label, allow
   const uploading = pct !== null;
   const [link, setLink] = useState("");
   const [provider, setProvider] = useState<VideoLink["kind"]>("youtube");
-  const [stale, setStale] = useState<string | null>(null);
+  const [stale, setStale] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const prov = PROVIDERS.find((p) => p.kind === provider) ?? PROVIDERS[0];
   /** Applies a new value; if it replaces a file we uploaded, remember the old file so it can be deleted from storage. */
   async function apply(next: string) {
     const old = url;
     await onUploaded(next);
-    if (old && old !== next && isUploadedFile(old)) setStale(old);
+    if (old && old !== next && isUploadedFile(old)) setStale((s) => (s.includes(old) ? s : [...s, old]));
   }
   function typed(value: string) {
     setLink(value);
@@ -54,13 +55,13 @@ export function UploadField({ kind, url, api, disabled, onUploaded, label, allow
     try { await apply(link.trim()); setLink(""); setMsg({ ok: true, text: "أُضيف الرابط. اضغط «حفظ التغييرات» ليظهر في الموقع." }); }
     catch (err) { setMsg({ ok: false, text: friendlyError(err instanceof AdminApiError ? err.status : null, (err as Error).message) }); }
   }
-  async function removeStale() {
-    if (!stale || !api?.deleteStoredFile) return;
+  async function removeStale(file: string) {
+    if (!api?.deleteStoredFile) return;
     if (!window.confirm("سيُحذف الملف السابق من التخزين نهائياً ولا يمكن استرجاعه. متابعة؟")) return;
     setBusy(true);
     try {
-      const r = await api.deleteStoredFile(stale);
-      setStale(null);
+      const r = await api.deleteStoredFile(file);
+      setStale((s) => s.filter((x) => x !== file));
       setMsg({ ok: true, text: r.deleted ? "حُذف الملف من التخزين." : "الملف لم يعد موجوداً في التخزين." });
     } catch (err) { setMsg({ ok: false, text: friendlyDeleteError(err instanceof AdminApiError ? err.status : null, (err as Error).message) }); }
     finally { setBusy(false); }
@@ -98,12 +99,12 @@ export function UploadField({ kind, url, api, disabled, onUploaded, label, allow
         {uploading ? "جارٍ الرفع…" : label}
         <input type="file" hidden disabled={disabled || uploading} accept={kind === "video" ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp,image/gif"} onChange={pick} />
       </label>
-      {stale && api?.deleteStoredFile && (
-        <div>
-          <small className="adm-hint">الملف السابق ما زال في التخزين ويستهلك مساحة.</small>
-          <button type="button" className="adm-solid" disabled={disabled || busy || uploading} onClick={removeStale}>{busy ? "جارٍ الحذف…" : "حذفه من التخزين نهائياً"}</button>
+      {api?.deleteStoredFile ? stale.map((file) => (
+        <div key={file}>
+          <small className="adm-hint">ملف سابق ما زال في التخزين ويستهلك مساحة: <span dir="ltr">{file.split("/").pop()}</span></small>
+          <button type="button" className="adm-solid" disabled={disabled || busy || uploading} onClick={() => removeStale(file)}>{busy ? "جارٍ الحذف…" : "حذفه من التخزين نهائياً"}</button>
         </div>
-      )}
+      )) : null}
       {uploading && <div className="adm-progress" role="progressbar" aria-valuenow={pc} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pc}%` }} /><span>{pc}%</span></div>}
       {uploading && <small className="adm-hint">لا تغلق الصفحة حتى ينتهي الرفع.</small>}
       {msg && <small className={msg.ok ? "adm-ok" : "adm-err"} role="status">{msg.text}</small>}

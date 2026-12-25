@@ -9,6 +9,10 @@ export type VideoLink = {
   embedAutoplay: string;
   /** A poster we can build without calling any API (YouTube only). */
   thumb: string | null;
+  /** Drive only: the file itself, for the browser's own player (no third-party cookies needed). */
+  direct?: string;
+  /** Drive only: the file's page on Drive, the last resort. */
+  page?: string;
 };
 
 const VIMEO_PATH = /^\/(?:channels\/[^/]+\/|groups\/[^/]+\/videos\/)?(\d{5,12})(?:\/([0-9a-f]{8,16}))?\/?$/i;
@@ -27,7 +31,12 @@ function vimeo(id: string, hash: string | null): VideoLink {
 function drive(id: string): VideoLink {
   // Drive's preview player ignores autoplay, so the visitor taps play once more inside it.
   const embed = `https://drive.google.com/file/d/${id}/preview`;
-  return { kind: "drive", id, label: "Google Drive", embed, embedAutoplay: embed, thumb: null };
+  // Drive's preview player needs third-party cookies, which phones block: play the file itself first (docs/adr/0001).
+  return {
+    kind: "drive", id, label: "Google Drive", embed, embedAutoplay: embed, thumb: null,
+    direct: `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`,
+    page: `https://drive.google.com/file/d/${id}/view`,
+  };
 }
 
 /**
@@ -92,9 +101,21 @@ export function isUploadedFile(url: string): boolean {
   return !parseVideoLink(u) && (/^https:\/\/res\.cloudinary\.com\/[^/]+\/(?:image|video)\/upload\//.test(u) || /^(?:https?:\/\/[^/]+)?\/uploads\/[a-z0-9-]+\.(?:jpg|jpeg|png|webp|gif|mp4|webm)$/.test(u));
 }
 
-/** What the admin sees above the link box. */
-export const PROVIDERS: ReadonlyArray<{ kind: VideoLink["kind"]; label: string; placeholder: string; hint: string }> = [
-  { kind: "youtube", label: "YouTube", placeholder: "https://youtu.be/…", hint: "الصق رابط الفيديو. الأفضل «غير مدرج» (Unlisted) أو عام." },
-  { kind: "vimeo", label: "Vimeo", placeholder: "https://vimeo.com/…", hint: "الصق الرابط كاملاً. إن كان الفيديو غير مدرج فاحتفظ بالرمز الأخير في آخر الرابط." },
-  { kind: "drive", label: "Google Drive", placeholder: "https://drive.google.com/file/d/…", hint: "رابط ملف فيديو وليس مجلداً، واجعل المشاركة «أي شخص لديه الرابط»." },
-];
+/** What the card needs for the server picker: undefined for a single link, so it is not sent to the browser twice. */
+export function pickerSources(w: { video: string; video2?: string | null; video3?: string | null }): string[] | undefined {
+  const all = workSources(w);
+  return all.length > 1 ? all : undefined;
+}
+
+const CLOUD_VIDEO = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\/)(v\d+\/)?(portfolio\/[A-Za-z0-9_-]+)\.(?:mp4|webm)$/;
+
+/** A still frame of a video we uploaded to Cloudinary, so the card shows a picture without downloading the video. */
+export function cloudinaryPoster(url: string): string | null {
+  const m = url.match(CLOUD_VIDEO);
+  return m ? `${m[1]}so_0,w_640,c_limit,q_auto/${m[2] ?? ""}${m[3]}.jpg` : null;
+}
+
+/** Should an open player close because `target` started playing? Not for itself, nor for the muted auto-play that scrolling triggers. */
+export function closesPlayer(target: unknown, own: unknown): boolean {
+  return target !== own && !(target as { muted?: boolean } | null)?.muted;
+}
